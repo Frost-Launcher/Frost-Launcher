@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -34,7 +35,7 @@ fun FrostLauncherScreen(
 
     var username by remember { mutableStateOf("") }
     var account by remember { mutableStateOf<MinecraftAccount?>(null) }
-    var version by remember { mutableStateOf("1.21.10") }
+    var version by remember { mutableStateOf("26.4.1") }
     var loader by remember { mutableStateOf("Fabric") }
     var ram by remember { mutableFloatStateOf(2048f) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -42,6 +43,7 @@ fun FrostLauncherScreen(
     var showVersions by remember { mutableStateOf(false) }
 
     val versions = listOf(
+        "26.4.1", "26.4", "26.3", "26.2", "26.1",
         "1.21.10", "1.21.4", "1.20.4",
         "1.20.1", "1.19.4", "1.16.5", "1.8.9"
     )
@@ -66,7 +68,6 @@ fun FrostLauncherScreen(
 
         Row(Modifier.fillMaxSize()) {
 
-            // SOL HESAP VE AYAR PANELİ
             Column(
                 Modifier
                     .width(225.dp)
@@ -121,20 +122,14 @@ fun FrostLauncherScreen(
 
                         OutlinedButton(
                             onClick = {
-                                onOpenMicrosoftWebView(
-                                    auth.getMicrosoftLoginUrl()
-                                )
+                                onOpenMicrosoftWebView(auth.getMicrosoftLoginUrl())
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text("Microsoft ile Giriş")
                         }
                     } else {
-                        Text(
-                            account!!.username,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Text(account!!.username, color = Color.White)
                         Text(
                             if (account!!.isMicrosoft) "Microsoft" else "Offline Hesap",
                             color = LightBlue
@@ -155,10 +150,8 @@ fun FrostLauncherScreen(
                     Text("▣ RAM Ayarı", color = Color.White)
                     Text("↓ İndirmeler", color = Color.White)
 
-                    Text(
-                        "RAM: ${ram.toInt()} MB",
-                        color = Color.White
-                    )
+                    Text("RAM: ${ram.toInt()} MB", color = Color.White)
+
                     Slider(
                         value = ram,
                         onValueChange = { ram = it },
@@ -173,31 +166,28 @@ fun FrostLauncherScreen(
                 )
             }
 
-            // SAĞ ANA EKRAN
             Box(
                 Modifier
                     .fillMaxSize()
                     .padding(22.dp)
             ) {
                 Column(
-                    Modifier.fillMaxSize(),
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.SpaceBetween
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
-                    // SAĞ ÜST MOD YÜKLE
                     Button(
                         onClick = { showMods = true },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = DarkBlue
                         ),
-                        border = androidx.compose.foundation.BorderStroke(
-                            1.dp, IceBlue
-                        )
+                        border = androidx.compose.foundation.BorderStroke(1.dp, IceBlue)
                     ) {
                         Text("⬇ MOD YÜKLE", color = IceBlue)
                     }
 
-                    // LOGO VE SÜRÜM
                     Column(
                         horizontalAlignment = Alignment.End,
                         verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -208,6 +198,7 @@ fun FrostLauncherScreen(
                             fontSize = 54.sp,
                             fontWeight = FontWeight.Black
                         )
+
                         Text(
                             "LAUNCHER ❄",
                             color = Color.White,
@@ -216,13 +207,8 @@ fun FrostLauncherScreen(
                         )
 
                         Box {
-                            OutlinedButton(
-                                onClick = { showVersions = true }
-                            ) {
-                                Text(
-                                    "Minecraft $version ▼",
-                                    color = Color.White
-                                )
+                            OutlinedButton(onClick = { showVersions = true }) {
+                                Text("Minecraft $version ▼", color = Color.White)
                             }
 
                             DropdownMenu(
@@ -254,9 +240,7 @@ fun FrostLauncherScreen(
                         Button(
                             onClick = {
                                 account?.let {
-                                    onLaunchGame(
-                                        it, version, loader, ram.toInt()
-                                    )
+                                    onLaunchGame(it, version, loader, ram.toInt())
                                 } ?: run {
                                     error = "Önce giriş yapmalısın!"
                                 }
@@ -277,14 +261,11 @@ fun FrostLauncherScreen(
                             )
                         }
                     }
-
-                    Spacer(Modifier.height(4.dp))
                 }
             }
         }
     }
 
-    // MOD YÜKLE PENCERESİ
     if (showMods) {
         var category by remember { mutableStateOf("Modlar") }
         var search by remember { mutableStateOf("") }
@@ -315,14 +296,13 @@ fun FrostLauncherScreen(
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        listOf("Modlar", "Texture", "Shader", "Haritalar")
-                            .forEach {
-                                FilterChip(
-                                    selected = category == it,
-                                    onClick = { category = it },
-                                    label = { Text(it) }
-                                )
-                            }
+                        listOf("Modlar", "Texture", "Shader", "Haritalar").forEach {
+                            FilterChip(
+                                selected = category == it,
+                                onClick = { category = it },
+                                label = { Text(it) }
+                            )
+                        }
                     }
 
                     OutlinedTextField(
@@ -333,15 +313,10 @@ fun FrostLauncherScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Text(
-                        "$category bölümü",
-                        color = LightBlue,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text("$category bölümü", color = LightBlue, fontWeight = FontWeight.Bold)
 
                     Text(
-                        "Burada uyumlu içerikler listelenecek. " +
-                        "İndirme ve dosya yükleme sistemi sonraki aşamada bağlanacak.",
+                        "Uyumlu içeriklerin indirme sistemi sonraki aşamada bağlanacak.",
                         color = Color.White,
                         fontSize = 14.sp
                     )
