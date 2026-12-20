@@ -16,207 +16,334 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.frost.launcher.R
 import com.frost.launcher.auth.AuthManager
 import com.frost.launcher.auth.MinecraftAccount
 
-val FrostCyan = Color(0xFF00F0FF)
-val MikuTeal = Color(0xFF39C5BB)
-val FrostDarkBg = Color(0xCC0B101B)
+private val IceBlue = Color(0xFF00DFFF)
+private val DarkBlue = Color(0xE6091B35)
+private val LightBlue = Color(0xFF9CEBFF)
 
 @Composable
 fun FrostLauncherScreen(
-    onLaunchGame: (account: MinecraftAccount, version: String, loader: String, ramMb: Int) -> Unit,
-    onOpenMicrosoftWebView: (url: String) -> Unit
+    onLaunchGame: (MinecraftAccount, String, String, Int) -> Unit,
+    onOpenMicrosoftWebView: (String) -> Unit
 ) {
-    val authManager = remember { AuthManager() }
-    var usernameInput by remember { mutableStateOf("") }
-    var activeAccount by remember { mutableStateOf<MinecraftAccount?>(null) }
-    var selectedVersion by remember { mutableStateOf("1.21.11") }
-    var selectedLoader by remember { mutableStateOf("Fabric") }
-    var ramMb by remember { mutableFloatStateOf(4096f) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    var versionMenuExpanded by remember { mutableStateOf(false) }
+    val auth = remember { AuthManager() }
 
-    val availableVersions = listOf("1.21.11", "1.21.10", "1.21.4", "1.20.4", "1.16.5", "1.8.9")
+    var username by remember { mutableStateOf("") }
+    var account by remember { mutableStateOf<MinecraftAccount?>(null) }
+    var version by remember { mutableStateOf("1.21.10") }
+    var loader by remember { mutableStateOf("Fabric") }
+    var ram by remember { mutableFloatStateOf(2048f) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var showMods by remember { mutableStateOf(false) }
+    var showVersions by remember { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val versions = listOf(
+        "1.21.10", "1.21.4", "1.20.4",
+        "1.20.1", "1.19.4", "1.16.5", "1.8.9"
+    )
+
+    val loaders = listOf("OptiFine", "Forge", "NeoForge", "Fabric")
+
+    Box(Modifier.fillMaxSize()) {
         Image(
-            painter = painterResource(id = R.drawable.bg_miku_frost),
-            contentDescription = "Miku Frost Background",
+            painter = painterResource(R.drawable.bg_miku_frost),
+            contentDescription = "Frost arka plan",
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
 
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(
-                        colors = listOf(Color(0xD9070B14), Color(0x66070B14))
-                    )
+            Modifier.fillMaxSize().background(
+                Brush.horizontalGradient(
+                    listOf(Color(0xCC031329), Color(0x55102040))
                 )
+            )
         )
 
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(20.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+        Row(Modifier.fillMaxSize()) {
+
+            // SOL HESAP VE AYAR PANELİ
             Column(
-                modifier = Modifier
-                    .width(340.dp)
+                Modifier
+                    .width(225.dp)
                     .fillMaxHeight()
-                    .background(FrostDarkBg, RoundedCornerShape(16.dp))
-                    .border(1.5.dp, FrostCyan, RoundedCornerShape(16.dp))
-                    .padding(16.dp),
+                    .background(DarkBlue)
+                    .border(1.dp, IceBlue.copy(alpha = 0.5f))
+                    .padding(14.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
                     Text(
-                        text = "FROST LAUNCHER",
-                        color = FrostCyan,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        "❄ FROST",
+                        color = IceBlue,
+                        fontSize = 27.sp,
+                        fontWeight = FontWeight.Black
                     )
                     Text(
-                        text = "JAVA MOBILE EDITION",
-                        color = MikuTeal,
-                        fontSize = 11.sp,
+                        "LAUNCHER",
+                        color = Color.White,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
                     )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    HorizontalDivider(color = IceBlue)
 
-                    if (activeAccount == null) {
+                    Text("HESAPLAR", color = LightBlue, fontWeight = FontWeight.Bold)
+
+                    if (account == null) {
                         OutlinedTextField(
-                            value = usernameInput,
-                            onValueChange = { usernameInput = it },
-                            label = { Text("Oyuncu İsmi (Offline)", color = Color.LightGray) },
+                            value = username,
+                            onValueChange = { username = it },
+                            label = { Text("Oyuncu adı") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+
                         Button(
                             onClick = {
-                                authManager.loginOffline(usernameInput)
-                                    .onSuccess { activeAccount = it; errorMessage = null }
-                                    .onFailure { errorMessage = it.message }
+                                auth.loginOffline(username)
+                                    .onSuccess {
+                                        account = it
+                                        error = null
+                                    }
+                                    .onFailure {
+                                        error = it.message
+                                    }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = MikuTeal),
-                            shape = RoundedCornerShape(8.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("İSİM İLE GİRİŞ YAP", color = Color.Black, fontWeight = FontWeight.Bold)
+                            Text("Hesap Ekle")
                         }
-
-                        Spacer(modifier = Modifier.height(10.dp))
 
                         OutlinedButton(
-                            onClick = { onOpenMicrosoftWebView(authManager.getMicrosoftLoginUrl()) },
-                            shape = RoundedCornerShape(8.dp),
+                            onClick = {
+                                onOpenMicrosoftWebView(
+                                    auth.getMicrosoftLoginUrl()
+                                )
+                            },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("MICROSOFT İLE GİRİŞ", color = FrostCyan, fontWeight = FontWeight.Bold)
-                        }
-
-                        errorMessage?.let {
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(text = it, color = Color(0xFFFF5252), fontSize = 12.sp)
+                            Text("Microsoft ile Giriş")
                         }
                     } else {
-                        Text("Aktif Oyuncu:", color = Color.Gray, fontSize = 12.sp)
                         Text(
-                            text = activeAccount!!.username,
+                            account!!.username,
                             color = Color.White,
-                            fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = if (activeAccount!!.isMicrosoft) "Microsoft Hesabı (Orijinal)" else "Offline Hesap",
-                            color = MikuTeal,
-                            fontSize = 12.sp
+                            if (account!!.isMicrosoft) "Microsoft" else "Offline Hesap",
+                            color = LightBlue
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        TextButton(onClick = { activeAccount = null }) {
-                            Text("Hesap Değiştir", color = Color(0xFFFF6B6B))
+                        TextButton(onClick = { account = null }) {
+                            Text("Hesap Değiştir")
                         }
                     }
-                }
 
-                Column {
-                    Text("RAM Tahsisi: ${ramMb.toInt()} MB", color = Color.White, fontSize = 13.sp)
+                    error?.let {
+                        Text(it, color = Color.Red, fontSize = 12.sp)
+                    }
+
+                    HorizontalDivider(color = IceBlue)
+
+                    Text("AYARLAR", color = LightBlue, fontWeight = FontWeight.Bold)
+                    Text("⚙ Genel Ayarlar", color = Color.White)
+                    Text("▣ RAM Ayarı", color = Color.White)
+                    Text("↓ İndirmeler", color = Color.White)
+
+                    Text(
+                        "RAM: ${ram.toInt()} MB",
+                        color = Color.White
+                    )
                     Slider(
-                        value = ramMb,
-                        onValueChange = { ramMb = it },
-                        valueRange = 1024f..8192f,
-                        steps = 6
+                        value = ram,
+                        onValueChange = { ram = it },
+                        valueRange = 1024f..4096f
                     )
                 }
+
+                Text(
+                    "❄ Frost Launcher\nv1.0.0",
+                    color = IceBlue,
+                    fontWeight = FontWeight.Bold
+                )
             }
 
-            Column(
-                modifier = Modifier.fillMaxHeight(),
-                verticalArrangement = Arrangement.Bottom,
-                horizontalAlignment = Alignment.End
+            // SAĞ ANA EKRAN
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(22.dp)
             ) {
-                Box {
-                    OutlinedButton(
-                        onClick = { versionMenuExpanded = true },
-                        shape = RoundedCornerShape(8.dp)
+                Column(
+                    Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    // SAĞ ÜST MOD YÜKLE
+                    Button(
+                        onClick = { showMods = true },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = DarkBlue
+                        ),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp, IceBlue
+                        )
                     ) {
-                        Text("Sürüm: $selectedVersion ▼", color = Color.White)
+                        Text("⬇ MOD YÜKLE", color = IceBlue)
                     }
-                    DropdownMenu(
-                        expanded = versionMenuExpanded,
-                        onDismissRequest = { versionMenuExpanded = false }
+
+                    // LOGO VE SÜRÜM
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(18.dp)
                     ) {
-                        availableVersions.forEach { version ->
-                            DropdownMenuItem(
-                                text = { Text(version) },
-                                onClick = {
-                                    selectedVersion = version
-                                    versionMenuExpanded = false
+                        Text(
+                            "FROST",
+                            color = IceBlue,
+                            fontSize = 54.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                        Text(
+                            "LAUNCHER ❄",
+                            color = Color.White,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Box {
+                            OutlinedButton(
+                                onClick = { showVersions = true }
+                            ) {
+                                Text(
+                                    "Minecraft $version ▼",
+                                    color = Color.White
+                                )
+                            }
+
+                            DropdownMenu(
+                                expanded = showVersions,
+                                onDismissRequest = { showVersions = false }
+                            ) {
+                                versions.forEach {
+                                    DropdownMenuItem(
+                                        text = { Text(it) },
+                                        onClick = {
+                                            version = it
+                                            showVersions = false
+                                        }
+                                    )
                                 }
+                            }
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            loaders.forEach {
+                                FilterChip(
+                                    selected = loader == it,
+                                    onClick = { loader = it },
+                                    label = { Text(it) }
+                                )
+                            }
+                        }
+
+                        Button(
+                            onClick = {
+                                account?.let {
+                                    onLaunchGame(
+                                        it, version, loader, ram.toInt()
+                                    )
+                                } ?: run {
+                                    error = "Önce giriş yapmalısın!"
+                                }
+                            },
+                            modifier = Modifier
+                                .width(390.dp)
+                                .height(76.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = IceBlue
+                            ),
+                            shape = RoundedCornerShape(18.dp)
+                        ) {
+                            Text(
+                                "▶ BAŞLAT",
+                                color = Color.Black,
+                                fontSize = 28.sp,
+                                fontWeight = FontWeight.Black
                             )
                         }
                     }
+
+                    Spacer(Modifier.height(4.dp))
                 }
+            }
+        }
+    }
 
-                Spacer(modifier = Modifier.height(8.dp))
+    // MOD YÜKLE PENCERESİ
+    if (showMods) {
+        var category by remember { mutableStateOf("Modlar") }
+        var search by remember { mutableStateOf("") }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Vanilla", "Fabric").forEach { loader ->
-                        FilterChip(
-                            selected = selectedLoader == loader,
-                            onClick = { selectedLoader = loader },
-                            label = { Text(loader) }
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Button(
-                    onClick = {
-                        activeAccount?.let {
-                            onLaunchGame(it, selectedVersion, selectedLoader, ramMb.toInt())
-                        } ?: run {
-                            errorMessage = "Lütfen önce giriş yapın!"
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = FrostCyan),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .width(260.dp)
-                        .height(64.dp)
+        Dialog(onDismissRequest = { showMods = false }) {
+            Surface(
+                color = DarkBlue,
+                shape = RoundedCornerShape(20.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, IceBlue)
+            ) {
+                Column(
+                    Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            "⬇ MOD YÜKLE",
+                            color = IceBlue,
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        TextButton(onClick = { showMods = false }) {
+                            Text("✕", color = Color.White)
+                        }
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf("Modlar", "Texture", "Shader", "Haritalar")
+                            .forEach {
+                                FilterChip(
+                                    selected = category == it,
+                                    onClick = { category = it },
+                                    label = { Text(it) }
+                                )
+                            }
+                    }
+
+                    OutlinedTextField(
+                        value = search,
+                        onValueChange = { search = it },
+                        label = { Text("Ara...") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
                     Text(
-                        text = "OYNA ($selectedVersion)",
-                        color = Color.Black,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Black
+                        "$category bölümü",
+                        color = LightBlue,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Text(
+                        "Burada uyumlu içerikler listelenecek. " +
+                        "İndirme ve dosya yükleme sistemi sonraki aşamada bağlanacak.",
+                        color = Color.White,
+                        fontSize = 14.sp
                     )
                 }
             }
